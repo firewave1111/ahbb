@@ -170,6 +170,13 @@ summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mute)}
 .fields label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:4px;min-width:0}
 .status{font-size:14px;margin-top:8px;min-height:1.4em}
 .status.err{color:#b4442f}
+.pdfout{display:grid;gap:8px;margin-top:10px}
+.pdfout .btn{width:100%;padding:12px 14px;font-weight:700}
+.pdfout .btn small{display:block;font-weight:400;font-size:12px;opacity:.8;margin-top:2px}
+.pdfout .hint{font-size:13px;line-height:1.5;background:#fff6e5;border:1px solid #e8cf9a;color:#6b4e16;border-radius:10px;padding:10px 12px}
+.pdfout .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pdfimgs img{width:100%;display:block;margin-top:8px;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default}
+
 .preview{overflow-x:auto;margin-top:12px;border-radius:12px;background:var(--bg);padding:10px}
 .preview-in{transform-origin:0 0}
 /* zoom viewer */
@@ -352,6 +359,7 @@ summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mute)}
       <button class="btn primary" id="pdfSimple"><span data-t="pdfSimple"></span><small data-t="pdfSimpleS"></small></button>
     </div>
     <div class="status" id="pdfStatus" role="status"></div>
+    <div class="pdfout" id="pdfOut" hidden></div>
   </div>
   <div class="card">
     <div class="maptools" style="margin:0 0 4px"><h3 data-t="prevH"></h3>
@@ -552,6 +560,17 @@ const T={
  holdS:['持有成本（交鑰匙後・每年）','Holding costs (yearly, after handover)','Kos pegangan (setahun, selepas serahan)','Biaya kepemilikan (per tahun, setelah serah terima)'],
  simpleNote:['Five-Sense 前 3 年保底淨收入 4%（每年約 {v}），第 4 年起屋主 8：物管 2 分潤。','Five-Sense guarantees 4% net income for 3 years (about {v} a year); from year 4: 80% owner, 20% manager.','Five-Sense menjamin pendapatan bersih 4% selama 3 tahun (kira-kira {v} setahun); mulai tahun ke-4: 80% pemilik, 20% pengurus.','Five-Sense menjamin pendapatan bersih 4% selama 3 tahun (sekitar {v} per tahun); mulai tahun ke-4: 80% pemilik, 20% pengelola.'],
  // pdf status
+ ready:['PDF 已產生：','PDF ready: ','PDF sedia: ','PDF siap: '],
+ shareBtn:['分享／儲存 PDF','Share / save PDF','Kongsi / simpan PDF','Bagikan / simpan PDF'],
+ shareS:['可直接傳 LINE 給客戶或存到「檔案」','Send via LINE or save to Files','Hantar melalui LINE atau simpan ke Fail','Kirim via LINE atau simpan ke File'],
+ openBtn:['開啟 PDF','Open PDF','Buka PDF','Buka PDF'],
+ dlBtn:['下載 PDF','Download PDF','Muat turun PDF','Unduh PDF'],
+ imgBtn:['改用圖片顯示（長按儲存）','Show as images (long-press to save)','Papar sebagai imej (tekan lama untuk simpan)','Tampilkan sebagai gambar (tekan lama untuk simpan)'],
+ inAppHint:['你正在 LINE／FB 等 App 內建瀏覽器，這類瀏覽器常無法下載檔案。建議用 Safari／Chrome 開啟本頁，或用下方「圖片」方式儲存。','You are in an in-app browser (LINE, Facebook…), which often blocks file downloads. Open this page in Safari/Chrome, or save the report as images below.','Anda dalam pelayar dalam aplikasi (LINE, Facebook…) yang sering menyekat muat turun. Buka halaman ini dalam Safari/Chrome, atau simpan sebagai imej di bawah.','Anda di browser dalam aplikasi (LINE, Facebook…) yang sering memblokir unduhan. Buka halaman ini di Safari/Chrome, atau simpan sebagai gambar di bawah.'],
+ extBtn:['用 Safari／Chrome 開啟','Open in Safari/Chrome','Buka dalam Safari/Chrome','Buka di Safari/Chrome'],
+ copyBtn:['複製網址','Copy link','Salin pautan','Salin tautan'],
+ copied:['已複製網址，請貼到 Safari／Chrome 開啟。','Link copied. Paste it into Safari/Chrome.','Pautan disalin. Tampal dalam Safari/Chrome.','Tautan disalin. Tempel di Safari/Chrome.'],
+ imgTip:['長按圖片即可「儲存到照片」或分享。','Long-press an image to save or share it.','Tekan lama imej untuk simpan atau kongsi.','Tekan lama gambar untuk simpan atau bagikan.'],
  making:['正在產生 PDF…','Creating PDF…','Menjana PDF…','Membuat PDF…'],
  noDl:['這個檢視模式無法下載檔案，請在 claude.ai 開啟此頁再試。','Downloads aren\'t available in this view. Open the page in claude.ai and try again.','Muat turun tidak tersedia dalam paparan ini. Buka halaman di claude.ai dan cuba lagi.','Unduhan tidak tersedia di tampilan ini. Buka halaman di claude.ai lalu coba lagi.'],
  sent:['已交給瀏覽器下載：','Sent to your browser: ','Dihantar ke pelayar: ','Dikirim ke browser: '], done:['已下載：','Downloaded: ','Dimuat turun: ','Diunduh: '],
@@ -1051,6 +1070,46 @@ function buildReport(){
 $('rvFull').onclick=()=>{S.rv='full';buildReport();save();}; $('rvSimple').onclick=()=>{S.rv='simple';buildReport();save();};
 window.addEventListener('resize',()=>{if(S.view===3)buildReport();});
 $('pdfFull').onclick=()=>genPdf('full'); $('pdfSimple').onclick=()=>genPdf('simple');
+const UA=navigator.userAgent||'';
+const IN_APP=/Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|WhatsApp|KAKAOTALK|Threads/i.test(UA);
+const IS_LINE=/Line\//i.test(UA);
+const IS_MOBILE=/iPhone|iPad|iPod|Android/i.test(UA)||(navigator.maxTouchPoints>1&&/Macintosh/.test(UA));
+let lastPdf=null;
+function extUrl(){const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');return u.toString();}
+function showPdfOut(){
+  const box=$('pdfOut'); box.innerHTML=''; box.hidden=false; if(!lastPdf)return;
+  const mk=(cls,label,sub,fn)=>{const b=document.createElement('button');b.type='button';b.className='btn '+cls;b.innerHTML=label+(sub?'<small>'+sub+'</small>':'');b.onclick=fn;return b;};
+  const {file,name,url,imgs}=lastPdf;
+  let canShare=false; try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+  if(IN_APP){
+    const h=document.createElement('div');h.className='hint';h.textContent=t('inAppHint');box.appendChild(h);
+    const r=document.createElement('div');r.className='row2';
+    r.appendChild(mk('',t('extBtn'),'',()=>{ if(IS_LINE) location.href=extUrl(); else copyLink(); }));
+    r.appendChild(mk('',t('copyBtn'),'',copyLink));
+    box.appendChild(r);
+  }
+  if(canShare) box.appendChild(mk('gold',t('shareBtn'),t('shareS'),async()=>{
+    try{ await navigator.share({files:[file],title:name}); }
+    catch(e){ if(e&&e.name!=='AbortError'){ const st=$('pdfStatus'); st.className='status err'; st.textContent=t('fail')+(e.message||e); } }
+  }));
+  const r2=document.createElement('div');r2.className='row2';
+  r2.appendChild(mk('',t('openBtn'),'',()=>{ const w=window.open(url,'_blank'); if(!w) location.href=url; }));
+  r2.appendChild(mk('',t('dlBtn'),'',()=>{ const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove(); }));
+  box.appendChild(r2);
+  box.appendChild(mk('',t('imgBtn'),'',()=>{
+    let g=box.querySelector('.pdfimgs'); if(g){g.remove();return;}
+    g=document.createElement('div');g.className='pdfimgs';
+    const tip=document.createElement('div');tip.className='status';tip.textContent=t('imgTip');g.appendChild(tip);
+    imgs.forEach((d,i)=>{const im=new Image();im.src=d;im.alt=name+' p'+(i+1);g.appendChild(im);});
+    box.appendChild(g); g.scrollIntoView({behavior:'smooth',block:'start'});
+  }));
+}
+function copyLink(){
+  const link=location.href.split('#')[0], st=$('pdfStatus');
+  const ok=()=>{st.className='status';st.textContent=t('copied');};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok,()=>prompt('',link));
+  else { prompt('',link); }
+}
 async function genPdf(ver){
   const btn=$(ver==='simple'?'pdfSimple':'pdfFull'),st=$('pdfStatus'); st.className='status'; st.textContent=t('making'); btn.disabled=true;
   try{
@@ -1059,12 +1118,20 @@ async function genPdf(ver){
     S.rv=ver; save(); buildReport();
     const holder=document.createElement('div'); holder.style.cssText='position:fixed;left:-10000px;top:0;width:794px';
     holder.innerHTML=$('previewIn').innerHTML; document.body.appendChild(holder);
-    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',orientation:'portrait'}); const sheets=holder.querySelectorAll('.sheet');
-    for(let i=0;i<sheets.length;i++){const c=await html2canvas(sheets[i],{scale:2,backgroundColor:'#ffffff',useCORS:true}); if(i)pdf.addPage(); pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,595.28,841.89);}
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',orientation:'portrait'}); const sheets=holder.querySelectorAll('.sheet'); const imgs=[];
+    const sc=IS_MOBILE?1.6:2;
+    for(let i=0;i<sheets.length;i++){const c=await html2canvas(sheets[i],{scale:sc,backgroundColor:'#ffffff',useCORS:true}); const d=c.toDataURL('image/jpeg',.88); imgs.push(d); if(i)pdf.addPage(); pdf.addImage(d,'JPEG',0,0,595.28,841.89);}
     holder.remove();
     const I=unitInfo(); const who=$('cName').value.trim();
     const name=`AHBB_${I.fl}-${I.no}_${S.mode==='cash'?t('fnCash'):t('fnLoan')}${t('fnCalc')}_${ver==='simple'?t('fnSimple'):t('fnFull')}${who?'_'+who:''}.pdf`.replace(/\s+/g,'_');
-    if(dl){ await dl.save({filename:name,data:pdf.output('blob')}); st.textContent=t('sent')+name; } else { pdf.save(name); st.textContent=t('done')+name; }
+    const blob=pdf.output('blob');
+    if(dl){ await dl.save({filename:name,data:blob}); st.textContent=t('sent')+name; return; }
+    if(lastPdf&&lastPdf.url) URL.revokeObjectURL(lastPdf.url);
+    lastPdf={name,blob,imgs,url:URL.createObjectURL(blob),file:new File([blob],name,{type:'application/pdf'})};
+    if(!IS_MOBILE&&!IN_APP){ pdf.save(name); st.textContent=t('done')+name; }
+    else { st.textContent=t('ready')+name; }
+    showPdfOut();
+    $('pdfOut').scrollIntoView({behavior:'smooth',block:'nearest'});
   }catch(e){ st.className='status err'; st.textContent=e?.code==='declined'?t('declined'):e?.code==='rate_limited'?t('busy'):t('fail')+(e?.message||e);
   }finally{btn.disabled=false;}
 }
