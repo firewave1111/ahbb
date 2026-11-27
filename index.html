@@ -499,7 +499,7 @@ const T={
  loanTot:['需準備現金合計','Total cash needed','Jumlah tunai diperlukan','Total dana tunai yang dibutuhkan'],
  gHold:['每年持有成本','Annual holding costs','Kos pegangan tahunan','Biaya kepemilikan tahunan'],
  mgmt:['大樓管理費','Maintenance fee','Yuran penyelenggaraan','Biaya pemeliharaan'],
- mgmtS:['RM 0.95／呎・含維修基金','RM 0.95 per sq ft, incl. sinking fund','RM 0.95 sekaki persegi, termasuk kumpulan wang penjelas','RM 0,95 per kaki persegi, termasuk dana cadangan'],
+ mgmtS:['RM 0.98／呎・含維修基金','RM 0.98 per sq ft, incl. sinking fund','RM 0.98 sekaki persegi, termasuk kumpulan wang penjelas','RM 0,98 per kaki persegi, termasuk dana cadangan'],
  tax:['門牌稅＋地稅','Assessment + quit rent','Cukai pintu + cukai tanah','Pajak taksiran + sewa tanah'],
  sew:['污水處理費','Sewerage fee','Caj pembetungan','Biaya saluran pembuangan'],
  holdTot:['合計（每年）','Total per year','Jumlah setahun','Total per tahun'],
@@ -538,7 +538,7 @@ const T={
  discF:['實際成交價＝SPA 合約價 ×（1 − 折價）','Net price = SPA price × (1 − discount)','Harga bersih = harga SPA × (1 − diskaun)','Harga bersih = harga SPA × (1 − diskon)'],
  onNet:['以實際成交價計','On the net price','Atas harga bersih','Atas harga bersih'], onSpa:['以 SPA 合約價計','On the SPA price','Atas harga SPA','Atas harga SPA'],
  sinking:['含維修基金','Incl. sinking fund','Termasuk kumpulan wang penjelas','Termasuk dana cadangan'],
- perSfMo:['RM 0.95／呎／月','RM 0.95 / sq ft / month','RM 0.95 / kaki persegi / bulan','RM 0,95 / kaki persegi / bulan'],
+ perSfMo:['RM 0.98／呎／月','RM 0.98 / sq ft / month','RM 0.98 / kaki persegi / bulan','RM 0,98 / kaki persegi / bulan'],
  guar:['Five-Sense 前 3 年保底淨收入','Five-Sense 3-year guaranteed net income','Pendapatan bersih terjamin 3 tahun Five-Sense','Pendapatan bersih terjamin 3 tahun Five-Sense'],
  guarV:['實際成交價 4%／年','4% of net price a year','4% harga bersih setahun','4% harga bersih per tahun'],
  rateYrs:['銀行利率／年限','Bank rate / term','Kadar bank / tempoh','Suku bunga / tenor'], yrs:['{n} 年','{n} years','{n} tahun','{n} tahun'],
@@ -945,7 +945,7 @@ function calc(){
     {g:t('g2')},{k:t('devDep'),s:t('pctDev',{x:10}),v:dl*.1},{k:t('devStamp'),s:t('pctDev',{x:nf(0.5,1)}),v:dl*.005},{k:t('bankDep'),s:t('bankDepS'),v:m*6},
     {g:t('g3')},{k:t('five'),v:p.five},{g:t('g4')},{k:t('mot'),s:motS,v:mot}];
   R.loanTotal=own+p.fc+svc+dl*.105+m*6+p.five+mot; R.loan.push({k:t('loanTot'),v:R.loanTotal,t:1});
-  const mg=I.sf*.95*12,tax=2500,sew=300; R.holdTot=mg+tax+sew; R.g=I.spa*.04;
+  const mg=I.sf*.98*12,tax=2500,sew=300; R.holdTot=mg+tax+sew; R.g=I.spa*.04;
   R.hold=[{g:t('gHold')},{k:t('mgmt'),s:t('mgmtS'),v:mg},{k:t('tax'),v:tax},{k:t('sew'),v:sew},{k:t('holdTot'),v:R.holdTot,t:1},
     {g:t('gG')},{k:t('gInc'),s:t('pct4'),v:R.g},{k:t('gMon'),v:R.g/12}];
   return R;
